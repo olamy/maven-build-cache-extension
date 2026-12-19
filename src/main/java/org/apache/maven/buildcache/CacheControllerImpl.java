@@ -374,6 +374,10 @@ public class CacheControllerImpl implements CacheController {
         if (!Files.exists(restorationPath)) {
             Files.createDirectories(restorationPath);
         }
+        if (cachedZip == null) {
+            LOGGER.debug("Restored empty directory artifact: {}", restorationPath);
+            return;
+        }
         // Give restored files fresh timestamps, as restoreRegularFileArtifact does. Downstream compilers decide
         // whether to recompile by comparing timestamps, so restoring an older version of these classes with its
         // original timestamps would leave modules compiled against a different version of them.
@@ -666,6 +670,10 @@ public class CacheControllerImpl implements CacheController {
             final Path artifactFile = localCache.getArtifactFile(context, cacheResult.getSource(), artifact);
 
             if (!Files.exists(artifactFile)) {
+                if (artifact.isIsDirectory()) {
+                    // Empty directories are not zipped on save, so there is nothing to fetch
+                    return null;
+                }
                 throw new FileNotFoundException("Missing file for cached build, cannot restore. File: " + artifactFile);
             }
             LOGGER.debug("Downloaded artifact {} to: {}", artifact.getArtifactId(), artifactFile);
